@@ -2,8 +2,8 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { VitePWA } from "vite-plugin-pwa";
-import { createPortfolioChatReply } from "./src/server/portfolioChat";
-import { createPortfolioFeedback } from "./src/server/portfolioInsights";
+import { createPortfolioChatReply } from "./src/server/portfolioChat.js";
+import { createPortfolioFeedback } from "./src/server/portfolioInsights.js";
 
 const chatRequestSizeLimit = 16 * 1024;
 type LocalApiResult = { status: number; body: unknown };

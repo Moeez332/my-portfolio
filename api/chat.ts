@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { createPortfolioChatReply } from "../src/server/portfolioChat";
+import { createPortfolioChatReply } from "../src/server/portfolioChat.js";
 
 type ChatRequest = IncomingMessage & { body?: unknown };
 

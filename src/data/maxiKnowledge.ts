@@ -1,6 +1,6 @@
-import { portfolioItems2 } from "./portfolio";
-import { skillSections } from "./skills";
-import { techStack } from "./techStack";
+import { portfolioItems2 } from "./portfolio.js";
+import { skillSections } from "./skills.js";
+import { techStack } from "./techStack.js";
 
 type LearnedFaq = {
   question: string;

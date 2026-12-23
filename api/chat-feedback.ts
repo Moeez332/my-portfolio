@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { createPortfolioFeedback } from "../src/server/portfolioInsights";
+import { createPortfolioFeedback } from "../src/server/portfolioInsights.js";
 
 type FeedbackRequest = IncomingMessage & { body?: unknown };
 

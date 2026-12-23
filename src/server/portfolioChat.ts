@@ -1,8 +1,8 @@
-import { maxiSystemPrompt } from "../data/maxiKnowledge";
+import { maxiSystemPrompt } from "../data/maxiKnowledge.js";
 import {
   getPortfolioInsightSignals,
   recordPortfolioInsight,
-} from "./portfolioInsights";
+} from "./portfolioInsights.js";
 
 export type PortfolioChatMessage = {
   role: "user" | "assistant";
