@@ -56,7 +56,7 @@ export default function Hero({ isLight = false }) {
                 </h1>
                 <p className="disc tmp-scroll-trigger tmp-fade-in animation-order-3">
                   I design and build fast, scalable web experiences—from React
-                  frontends to custom WordPress and e-commerce solutions. 5+
+                  frontends to custom WordPress and e-commerce solutions. 6+
                   years of experience.
                 </p>
                 <div className="button-area-banner-one tmp-scroll-trigger tmp-fade-in animation-order-4">
@@ -89,7 +89,7 @@ export default function Hero({ isLight = false }) {
                 </div>
                 <div className="hero-proof-points" aria-label="Career highlights">
                   <div className="hero-proof-point">
-                    <strong>5+</strong>
+                    <strong>6+</strong>
                     <span>Years of experience</span>
                   </div>
                   <div className="hero-proof-point">

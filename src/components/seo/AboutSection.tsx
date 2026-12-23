@@ -20,7 +20,7 @@ export default function AboutSection() {
 
             <div className="about-details mt-5">
               <p className="mb-4 tmp-scroll-trigger tmp-fade-in animation-order-1" style={{ color: "var(--color-body)", lineHeight: "1.8" }}>
-                With 5+ years in web development, I’ve built production-ready
+                With 6+ years in web development, I’ve built production-ready
                 experiences across <strong>React.js</strong>,{" "}
                 <strong>Next.js</strong>, <strong>TypeScript</strong>,{" "}
                 <strong>WordPress</strong>, <strong>WooCommerce</strong>, and{" "}
@@ -46,7 +46,7 @@ export default function AboutSection() {
 
               <div className="about-achievements" aria-label="Career highlights">
                 <div className="about-achievement tmp-scroll-trigger tmp-fade-in animation-order-1">
-                  <strong>5+</strong>
+                  <strong>6+</strong>
                   <span>Years of experience</span>
                 </div>
                 <div className="about-achievement tmp-scroll-trigger tmp-fade-in animation-order-2">

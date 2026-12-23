@@ -53,6 +53,8 @@ export default function OnePageFooter() {
                   <li className="tmp-scroll-trigger tmp-fade-in animation-order-1">React.js &amp; Next.js Development</li>
                   <li className="tmp-scroll-trigger tmp-fade-in animation-order-2">WordPress &amp; WooCommerce</li>
                   <li className="tmp-scroll-trigger tmp-fade-in animation-order-3">Frontend &amp; API Development</li>
+                  <li className="tmp-scroll-trigger tmp-fade-in animation-order-4">Shopify Development</li>
+                  <li className="tmp-scroll-trigger tmp-fade-in animation-order-5">AI Chatbots</li>
                 </ul>
               </div>
             </div>

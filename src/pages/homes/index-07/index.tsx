@@ -20,7 +20,7 @@ import MetaComponent from "@/components/common/Metacomponent";
 const metadata = {
   title: "Moeez Ahmad | Senior React, Next.js & WordPress Developer",
   description:
-    "Senior frontend developer with 5+ years building React.js, Next.js, and WordPress solutions for global businesses. Open to remote roles and select freelance projects.",
+    "Senior frontend developer with 6+ years building React.js, Next.js, and WordPress solutions for global businesses. Open to remote roles and select freelance projects.",
   openGraphTitle: "Moeez Ahmad | React.js · Next.js · WordPress Developer",
   openGraphDescription:
     "I build fast, scalable web experiences with React.js, Next.js, TypeScript, and WordPress. Explore my work and let’s build something great together.",
@@ -47,6 +47,16 @@ const socialLinks: ProfileSocialLink[] = [
     href: "https://linkedin.com/in/ch-moeez-ahmad",
     label: "Connect on LinkedIn",
     icon: "fa-brands fa-linkedin-in",
+  },
+  {
+    href: "mailto:moeezahmed13@gmail.com",
+    label: "Email",
+    icon: "fa-solid fa-envelope",
+  },
+  {
+    href: "https://wa.me/923117705070",
+    label: "WhatsApp",
+    icon: "fa-brands fa-whatsapp",
   },
 ];
 

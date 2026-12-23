@@ -9,7 +9,7 @@ interface SEOProps {
 
 const SEO: React.FC<SEOProps> = ({
   title = "Moeez Ahmad | Senior React, Next.js & WordPress Developer",
-  description = "Senior frontend developer with 5+ years building React.js, Next.js, and WordPress solutions for global businesses. Open to remote roles and select freelance projects.",
+  description = "Senior frontend developer with 6+ years building React.js, Next.js, and WordPress solutions for global businesses. Open to remote roles and select freelance projects.",
   canonical = "https://portfolio-moeex.vercel.app/",
   image = "https://portfolio-moeex.vercel.app/assets/images/hero.png",
 }) => {

@@ -13,6 +13,7 @@ const HomePage7 = lazy(() => import("./pages/homes/index-07"));
 
 import ScrollTopBehaviour from "./components/common/ScrollToTopBehaviour";
 import GlobaleffectProvider from "./components/common/GlobaleffectProvider";
+import PortfolioChatbot from "./components/common/PortfolioChatbot";
 
 function App() {
   return (
@@ -73,6 +74,7 @@ function App() {
         <ScrollTopBehaviour />
         <GlobaleffectProvider />
       </ErrorBoundary>
+      <PortfolioChatbot />
     </>
   );
 }

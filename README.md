@@ -54,8 +54,13 @@ cp .env.example .env.local
 | `VITE_EMAILJS_SERVICE_ID` | Your EmailJS service ID |
 | `VITE_EMAILJS_TEMPLATE_ID` | Your EmailJS email template ID |
 | `VITE_EMAILJS_PUBLIC_KEY` | Your EmailJS public API key |
+| `GROQ_API_KEY` | Server-only Groq key used by the portfolio chatbot |
 
-> `.env.local` is git-ignored and must be configured separately when deploying (see [Deployment](#deployment)).
+> `.env.local` is git-ignored and must be configured separately when deploying. Keep `GROQ_API_KEY` server-only; never rename it with a `VITE_` prefix.
+
+The chatbot sends conversation text to Groq to generate replies. Avoid sharing confidential information in chat. For local chatbot requests, `npm run dev` uses the same server-side handler as the Vercel function. The integration uses Groq's `openai/gpt-oss-120b`, the recommended replacement for the retired `llama-3.3-70b-versatile`. Groq's [Free plan](https://console.groq.com/settings/billing/plans) is listed at $0 and has usage limits; upgrading to the Developer plan enables pay-per-token usage. See [current rate limits](https://console.groq.com/docs/rate-limits) and [model deprecations](https://console.groq.com/docs/deprecations).
+
+After adding `GROQ_API_KEY` to local `.env.local`, restart `npm run dev`. For the deployed site, add the same variable in Vercel's Environment Variables and redeploy.
 
 ### Development
 
@@ -100,7 +105,7 @@ This project is configured for **Vercel** (a Vite SPA).
 
 1. Push the repository to GitHub.
 2. Import it at [vercel.com/new](https://vercel.com/new) — the framework preset is detected automatically.
-3. Add the three `VITE_EMAILJS_*` environment variables under **Project Settings → Environment Variables**.
+3. Add the three `VITE_EMAILJS_*` environment variables and `GROQ_API_KEY` under **Project Settings → Environment Variables**.
 4. Deploy. Vercel runs `npm run build` and publishes the `dist/` directory.
 
 The included `vercel.json` rewrites all routes to `/` so client-side routing works on direct navigation and refresh.

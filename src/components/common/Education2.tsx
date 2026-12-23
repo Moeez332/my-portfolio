@@ -14,7 +14,7 @@ export default function Education() {
           </h2>
           <p className="description section-sm tmp-scroll-trigger tmp-fade-in animation-order-3">
             A strong academic foundation in Computer Science, combined with
-            5+ years of hands-on experience building products for businesses
+            6+ years of hands-on experience building products for businesses
             and teams.
           </p>
         </div>
