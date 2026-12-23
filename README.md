@@ -55,10 +55,13 @@ cp .env.example .env.local
 | `VITE_EMAILJS_TEMPLATE_ID` | Your EmailJS email template ID |
 | `VITE_EMAILJS_PUBLIC_KEY` | Your EmailJS public API key |
 | `GROQ_API_KEY` | Server-only Groq key used by the portfolio chatbot |
+| `MAXI_INSIGHTS_WEBHOOK_URL` | Optional HTTPS webhook for chatbot leads, unanswered questions, and feedback |
 
 > `.env.local` is git-ignored and must be configured separately when deploying. Keep `GROQ_API_KEY` server-only; never rename it with a `VITE_` prefix.
 
 The chatbot sends conversation text to Groq to generate replies. Avoid sharing confidential information in chat. For local chatbot requests, `npm run dev` uses the same server-side handler as the Vercel function. The integration uses Groq's `openai/gpt-oss-120b`, the recommended replacement for the retired `llama-3.3-70b-versatile`. Groq's [Free plan](https://console.groq.com/settings/billing/plans) is listed at $0 and has usage limits; upgrading to the Developer plan enables pay-per-token usage. See [current rate limits](https://console.groq.com/docs/rate-limits) and [model deprecations](https://console.groq.com/docs/deprecations).
+
+Maxi sends up to the latest 12 messages for conversational context. It can log high-intent inquiries, unanswered questions, and reply feedback. During local development, entries are stored in the git-ignored `chat-insights.json` file. In production, configure `MAXI_INSIGHTS_WEBHOOK_URL` with an HTTPS endpoint to receive insights; when it is unset, logging is disabled and chat continues normally. The learned FAQ list is maintained in `src/data/maxiKnowledge.ts`; add a verified `{ question, answer }` entry there when a question becomes common.
 
 After adding `GROQ_API_KEY` to local `.env.local`, restart `npm run dev`. For the deployed site, add the same variable in Vercel's Environment Variables and redeploy.
 

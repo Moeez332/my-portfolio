@@ -6,6 +6,8 @@ type ChatMessage = {
   content: string;
 };
 
+type FeedbackRating = "up" | "down";
+
 const initialMessage: ChatMessage = {
   role: "assistant",
   content:
@@ -16,12 +18,60 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+const messageLinkPattern =
+  /(https:\/\/[^\s<>"']+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/gi;
+const emailPattern = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
+
+function renderAssistantMessage(content: string) {
+  return content.split(messageLinkPattern).map((part, index) => {
+    if (/^https:\/\//i.test(part)) {
+      const punctuation = part.match(/[.,!?;:)\]}]+$/)?.[0] ?? "";
+      const url = part.slice(0, part.length - punctuation.length);
+
+      return (
+        <span key={`url-${index}`}>
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Open link: ${url}`}
+            title={url}
+          >
+            <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
+          </a>
+          {punctuation}
+        </span>
+      );
+    }
+
+    if (emailPattern.test(part)) {
+      return (
+        <a
+          key={`email-${index}`}
+          href={`mailto:${part}`}
+          aria-label={`Email ${part}`}
+          title={part}
+        >
+          <i className="fa-solid fa-envelope" aria-hidden="true" />
+        </a>
+      );
+    }
+
+    return part;
+  });
+}
+
 export default function PortfolioChatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([initialMessage]);
   const [draft, setDraft] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState("");
+  const [feedback, setFeedback] = useState<Record<number, FeedbackRating>>({});
+  const [feedbackErrors, setFeedbackErrors] = useState<Record<number, string>>(
+    {},
+  );
+  const [feedbackPending, setFeedbackPending] = useState<number | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -88,6 +138,50 @@ export default function PortfolioChatbot() {
     }
   };
 
+  const sendFeedback = async (
+    messageIndex: number,
+    rating: FeedbackRating,
+    question: string,
+    responseText: string,
+  ) => {
+    if (feedback[messageIndex] || feedbackPending !== null) return;
+
+    setFeedbackPending(messageIndex);
+    setFeedbackErrors((currentErrors) => ({
+      ...currentErrors,
+      [messageIndex]: "",
+    }));
+
+    try {
+      const response = await fetch("/api/chat-feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rating, question, response: responseText }),
+      });
+      const result: unknown = await response.json();
+
+      if (!response.ok || !isRecord(result) || result.ok !== true) {
+        throw new Error(
+          isRecord(result) && typeof result.error === "string"
+            ? result.error
+            : "Feedback could not be saved. Please try again.",
+        );
+      }
+
+      setFeedback((currentFeedback) => ({
+        ...currentFeedback,
+        [messageIndex]: rating,
+      }));
+    } catch {
+      setFeedbackErrors((currentErrors) => ({
+        ...currentErrors,
+        [messageIndex]: "Feedback could not be saved. Please try again.",
+      }));
+    } finally {
+      setFeedbackPending(null);
+    }
+  };
+
   const handleInputKeyDown = (
     event: KeyboardEvent<HTMLTextAreaElement>,
   ) => {
@@ -118,7 +212,7 @@ export default function PortfolioChatbot() {
               />
               <div>
                 <h2 id="portfolio-chatbot-title">Maxi</h2>
-                <p>Ai Assistant</p>
+                <p>AI Assistant</p>
               </div>
             </div>
             <button
@@ -138,14 +232,73 @@ export default function PortfolioChatbot() {
             aria-live="polite"
             aria-relevant="additions text"
           >
-            {messages.map((message, index) => (
-              <div
-                className={`portfolio-chatbot__message portfolio-chatbot__message--${message.role}`}
-                key={`${message.role}-${index}`}
-              >
-                <p>{message.content}</p>
-              </div>
-            ))}
+            {messages.map((message, index) => {
+              const previousUserMessage =
+                message.role === "assistant"
+                  ? messages
+                      .slice(0, index)
+                      .reverse()
+                      .find((earlierMessage) => earlierMessage.role === "user")
+                  : undefined;
+
+              return (
+                <div
+                  className={`portfolio-chatbot__message portfolio-chatbot__message--${message.role}`}
+                  key={`${message.role}-${index}`}
+                >
+                  <p>
+                    {message.role === "assistant"
+                      ? renderAssistantMessage(message.content)
+                      : message.content}
+                  </p>
+                  {previousUserMessage && (
+                    <div className="portfolio-chatbot__feedback">
+                      <button
+                        type="button"
+                        aria-label="This reply was helpful"
+                        aria-pressed={feedback[index] === "up"}
+                        disabled={
+                          feedback[index] !== undefined ||
+                          feedbackPending !== null
+                        }
+                        onClick={() =>
+                          void sendFeedback(
+                            index,
+                            "up",
+                            previousUserMessage.content,
+                            message.content,
+                          )
+                        }
+                      >
+                        👍
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="This reply was not helpful"
+                        aria-pressed={feedback[index] === "down"}
+                        disabled={
+                          feedback[index] !== undefined ||
+                          feedbackPending !== null
+                        }
+                        onClick={() =>
+                          void sendFeedback(
+                            index,
+                            "down",
+                            previousUserMessage.content,
+                            message.content,
+                          )
+                        }
+                      >
+                        👎
+                      </button>
+                      {feedbackErrors[index] && (
+                        <span role="status">{feedbackErrors[index]}</span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
             {isSending && (
               <div
                 className="portfolio-chatbot__message portfolio-chatbot__message--assistant"
@@ -195,8 +348,9 @@ export default function PortfolioChatbot() {
             </button>
           </form>
           <p className="portfolio-chatbot__notice">
-            AI replies may be inaccurate. Please don't share confidential
-            information. Pricing is custom-quoted.
+            AI replies may be inaccurate. Chat inquiries and feedback may be
+            logged for follow-up. Please don't share confidential information.
+            Pricing is custom-quoted.
           </p>
         </section>
       )}

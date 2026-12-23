@@ -19,6 +19,7 @@ dist-ssr
 
 # Local workspace scratch files.
 /_*
+/chat-insights.json
 
 # Editor directories and files
 .vscode/*

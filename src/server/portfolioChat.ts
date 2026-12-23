@@ -1,4 +1,8 @@
-import { maxiSystemPrompt } from "./maxiKnowledge";
+import { maxiSystemPrompt } from "../data/maxiKnowledge";
+import {
+  getPortfolioInsightSignals,
+  recordPortfolioInsight,
+} from "./portfolioInsights";
 
 export type PortfolioChatMessage = {
   role: "user" | "assistant";
@@ -25,6 +29,7 @@ function failure(status: number, error: string): PortfolioChatResponse {
 export async function createPortfolioChatReply(
   payload: unknown,
   apiKey = process.env.GROQ_API_KEY,
+  insightsWebhookUrl = process.env.MAXI_INSIGHTS_WEBHOOK_URL,
 ): Promise<PortfolioChatResponse> {
   if (!isRecord(payload) || !Array.isArray(payload.messages)) {
     return failure(400, "Send a valid chat message to continue.");
@@ -132,7 +137,22 @@ export async function createPortfolioChatReply(
       );
     }
 
-    return { status: 200, body: { reply: reply.trim() } };
+    const cleanReply = reply.trim();
+    const question = messages[messages.length - 1].content;
+    const insightSignals = getPortfolioInsightSignals(question, cleanReply);
+    if (insightSignals.length > 0) {
+      await recordPortfolioInsight(
+        {
+          type: "conversation",
+          signals: insightSignals,
+          question,
+          response: cleanReply,
+        },
+        insightsWebhookUrl,
+      );
+    }
+
+    return { status: 200, body: { reply: cleanReply } };
   } catch (error) {
     console.error("Portfolio assistant could not reach Groq.", error);
     return failure(

@@ -3,8 +3,10 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { VitePWA } from "vite-plugin-pwa";
 import { createPortfolioChatReply } from "./src/server/portfolioChat";
+import { createPortfolioFeedback } from "./src/server/portfolioInsights";
 
 const chatRequestSizeLimit = 16 * 1024;
+type LocalApiResult = { status: number; body: unknown };
 
 function sendJson(
   response: import("node:http").ServerResponse,
@@ -18,54 +20,75 @@ function sendJson(
   response.end(JSON.stringify(body));
 }
 
-function localChatApi(apiKey: string | undefined): Plugin {
+function localChatApi(
+  apiKey: string | undefined,
+  insightsWebhookUrl: string | undefined,
+): Plugin {
   return {
     name: "local-portfolio-chat-api",
     configureServer(server) {
-      server.middlewares.use("/api/chat", async (request, response) => {
-        if (request.method !== "POST") {
-          response.setHeader("Allow", "POST");
-          sendJson(response, 405, { error: "Method not allowed." });
-          return;
-        }
-
-        const chunks: Buffer[] = [];
-        let totalSize = 0;
-        let tooLarge = false;
-
-        for await (const chunk of request) {
-          const data = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-          totalSize += data.length;
-          if (totalSize > chatRequestSizeLimit) {
-            tooLarge = true;
-          } else if (!tooLarge) {
-            chunks.push(data);
+      const registerPostEndpoint = (
+        route: string,
+        handler: (payload: unknown) => Promise<LocalApiResult>,
+        failureMessage: string,
+      ) => {
+        server.middlewares.use(route, async (request, response) => {
+          if (request.method !== "POST") {
+            response.setHeader("Allow", "POST");
+            sendJson(response, 405, { error: "Method not allowed." });
+            return;
           }
-        }
 
-        if (tooLarge) {
-          sendJson(response, 413, { error: "The chat request is too large." });
-          return;
-        }
+          const chunks: Buffer[] = [];
+          let totalSize = 0;
+          let tooLarge = false;
 
-        let payload: unknown;
-        try {
-          payload = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-        } catch {
-          sendJson(response, 400, { error: "Send a valid JSON chat request." });
-          return;
-        }
+          for await (const chunk of request) {
+            const data = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+            totalSize += data.length;
+            if (totalSize > chatRequestSizeLimit) {
+              tooLarge = true;
+            } else if (!tooLarge) {
+              chunks.push(data);
+            }
+          }
 
-        try {
-          const result = await createPortfolioChatReply(payload, apiKey);
-          sendJson(response, result.status, result.body);
-        } catch (error) {
-          console.error("Local portfolio chatbot request failed.", error);
-          sendJson(response, 500, {
-            error: "The chat service could not respond. Please try again.",
-          });
-        }
-      });
+          if (tooLarge) {
+            sendJson(response, 413, { error: "The chat request is too large." });
+            return;
+          }
+
+          let payload: unknown;
+          try {
+            payload = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+          } catch {
+            sendJson(response, 400, { error: "Send a valid JSON request." });
+            return;
+          }
+
+          try {
+            const result = await handler(payload);
+            sendJson(response, result.status, result.body);
+          } catch (error) {
+            console.error(failureMessage, error);
+            sendJson(response, 500, {
+              error: "The chat service could not respond. Please try again.",
+            });
+          }
+        });
+      };
+
+      registerPostEndpoint(
+        "/api/chat-feedback",
+        (payload) => createPortfolioFeedback(payload, insightsWebhookUrl),
+        "Local portfolio chatbot feedback request failed.",
+      );
+      registerPostEndpoint(
+        "/api/chat",
+        (payload) =>
+          createPortfolioChatReply(payload, apiKey, insightsWebhookUrl),
+        "Local portfolio chatbot request failed.",
+      );
     },
   };
 }
@@ -76,7 +99,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [
-      localChatApi(env.GROQ_API_KEY),
+      localChatApi(env.GROQ_API_KEY, env.MAXI_INSIGHTS_WEBHOOK_URL),
       react(),
       VitePWA({
         registerType: "autoUpdate",
