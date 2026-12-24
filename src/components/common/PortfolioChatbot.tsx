@@ -8,6 +8,14 @@ type ChatMessage = {
 
 type FeedbackRating = "up" | "down";
 
+type LeadForm = {
+  name: string;
+  email: string;
+  phone: string;
+  message: string;
+  consent: boolean;
+};
+
 const initialMessage: ChatMessage = {
   role: "assistant",
   content:
@@ -72,6 +80,17 @@ export default function PortfolioChatbot() {
     {},
   );
   const [feedbackPending, setFeedbackPending] = useState<number | null>(null);
+  const [isLeadFormOpen, setIsLeadFormOpen] = useState(false);
+  const [lead, setLead] = useState<LeadForm>({
+    name: "",
+    email: "",
+    phone: "",
+    message: "",
+    consent: false,
+  });
+  const [isSubmittingLead, setIsSubmittingLead] = useState(false);
+  const [leadError, setLeadError] = useState("");
+  const [leadSuccess, setLeadSuccess] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -182,6 +201,48 @@ export default function PortfolioChatbot() {
     }
   };
 
+  const submitLead = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isSubmittingLead) return;
+
+    setIsSubmittingLead(true);
+    setLeadError("");
+    setLeadSuccess("");
+
+    try {
+      const response = await fetch("/api/chat-lead", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(lead),
+      });
+      const result: unknown = await response.json();
+
+      if (!response.ok || !isRecord(result) || result.ok !== true) {
+        setLeadError(
+          isRecord(result) && typeof result.error === "string"
+            ? result.error
+            : "Your request could not be sent. Please try again.",
+        );
+        return;
+      }
+
+      setLead({
+        name: "",
+        email: "",
+        phone: "",
+        message: "",
+        consent: false,
+      });
+      setLeadSuccess("Thanks! Your contact request has been sent.");
+    } catch {
+      setLeadError(
+        "Your request could not be sent. Please try again or email moeezahmed13@gmail.com.",
+      );
+    } finally {
+      setIsSubmittingLead(false);
+    }
+  };
+
   const handleInputKeyDown = (
     event: KeyboardEvent<HTMLTextAreaElement>,
   ) => {
@@ -225,132 +286,256 @@ export default function PortfolioChatbot() {
             </button>
           </header>
 
-          <div
-            className="portfolio-chatbot__messages"
-            role="log"
-            aria-label="Chat messages"
-            aria-live="polite"
-            aria-relevant="additions text"
-          >
-            {messages.map((message, index) => {
-              const previousUserMessage =
-                message.role === "assistant"
-                  ? messages
-                      .slice(0, index)
-                      .reverse()
-                      .find((earlierMessage) => earlierMessage.role === "user")
-                  : undefined;
+          {!isLeadFormOpen && (
+            <div
+              className="portfolio-chatbot__messages"
+              role="log"
+              aria-label="Chat messages"
+              aria-live="polite"
+              aria-relevant="additions text"
+            >
+              {messages.map((message, index) => {
+                const previousUserMessage =
+                  message.role === "assistant"
+                    ? messages
+                        .slice(0, index)
+                        .reverse()
+                        .find(
+                          (earlierMessage) => earlierMessage.role === "user",
+                        )
+                    : undefined;
 
-              return (
+                return (
+                  <div
+                    className={`portfolio-chatbot__message portfolio-chatbot__message--${message.role}`}
+                    key={`${message.role}-${index}`}
+                  >
+                    <p>
+                      {message.role === "assistant"
+                        ? renderAssistantMessage(message.content)
+                        : message.content}
+                    </p>
+                    {previousUserMessage && (
+                      <div className="portfolio-chatbot__feedback">
+                        <button
+                          type="button"
+                          aria-label="This reply was helpful"
+                          aria-pressed={feedback[index] === "up"}
+                          disabled={
+                            feedback[index] !== undefined ||
+                            feedbackPending !== null
+                          }
+                          onClick={() =>
+                            void sendFeedback(
+                              index,
+                              "up",
+                              previousUserMessage.content,
+                              message.content,
+                            )
+                          }
+                        >
+                          👍
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="This reply was not helpful"
+                          aria-pressed={feedback[index] === "down"}
+                          disabled={
+                            feedback[index] !== undefined ||
+                            feedbackPending !== null
+                          }
+                          onClick={() =>
+                            void sendFeedback(
+                              index,
+                              "down",
+                              previousUserMessage.content,
+                              message.content,
+                            )
+                          }
+                        >
+                          👎
+                        </button>
+                        {feedbackErrors[index] && (
+                          <span role="status">{feedbackErrors[index]}</span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              {isSending && (
                 <div
-                  className={`portfolio-chatbot__message portfolio-chatbot__message--${message.role}`}
-                  key={`${message.role}-${index}`}
+                  className="portfolio-chatbot__message portfolio-chatbot__message--assistant"
+                  role="status"
+                  aria-label="Maxi is typing"
                 >
-                  <p>
-                    {message.role === "assistant"
-                      ? renderAssistantMessage(message.content)
-                      : message.content}
-                  </p>
-                  {previousUserMessage && (
-                    <div className="portfolio-chatbot__feedback">
-                      <button
-                        type="button"
-                        aria-label="This reply was helpful"
-                        aria-pressed={feedback[index] === "up"}
-                        disabled={
-                          feedback[index] !== undefined ||
-                          feedbackPending !== null
-                        }
-                        onClick={() =>
-                          void sendFeedback(
-                            index,
-                            "up",
-                            previousUserMessage.content,
-                            message.content,
-                          )
-                        }
-                      >
-                        👍
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="This reply was not helpful"
-                        aria-pressed={feedback[index] === "down"}
-                        disabled={
-                          feedback[index] !== undefined ||
-                          feedbackPending !== null
-                        }
-                        onClick={() =>
-                          void sendFeedback(
-                            index,
-                            "down",
-                            previousUserMessage.content,
-                            message.content,
-                          )
-                        }
-                      >
-                        👎
-                      </button>
-                      {feedbackErrors[index] && (
-                        <span role="status">{feedbackErrors[index]}</span>
-                      )}
-                    </div>
-                  )}
+                  <span
+                    className="portfolio-chatbot__typing"
+                    aria-hidden="true"
+                  >
+                    <span />
+                    <span />
+                    <span />
+                  </span>
                 </div>
-              );
-            })}
-            {isSending && (
-              <div
-                className="portfolio-chatbot__message portfolio-chatbot__message--assistant"
-                role="status"
-                aria-label="Maxi is typing"
-              >
-                <span className="portfolio-chatbot__typing" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                </span>
-              </div>
-            )}
-            <div ref={messagesEndRef} />
-          </div>
+              )}
+              <div ref={messagesEndRef} />
+            </div>
+          )}
 
-          {error && (
+          {!isLeadFormOpen && error && (
             <p className="portfolio-chatbot__error" role="alert">
               {error}
             </p>
           )}
 
-          <form
-            className="portfolio-chatbot__form"
-            onSubmit={sendMessage}
-          >
-            <label className="visually-hidden" htmlFor="portfolio-chatbot-input">
-              Your message
-            </label>
-            <textarea
-              id="portfolio-chatbot-input"
-              ref={inputRef}
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={handleInputKeyDown}
-              placeholder="Ask a question…"
-              rows={1}
-              maxLength={1500}
-              disabled={isSending}
-            />
-            <button
-              type="submit"
-              aria-label="Send message"
-              disabled={isSending || draft.trim().length === 0}
+          {isLeadFormOpen ? (
+            <form
+              className="portfolio-chatbot__lead-form"
+              onSubmit={submitLead}
             >
-              <i className="fa-solid fa-paper-plane" aria-hidden="true" />
-            </button>
-          </form>
+              <p className="portfolio-chatbot__lead-heading">
+                Request a follow-up
+              </p>
+              <label htmlFor="portfolio-chatbot-lead-name">Name</label>
+              <input
+                id="portfolio-chatbot-lead-name"
+                autoComplete="name"
+                maxLength={100}
+                required
+                value={lead.name}
+                onChange={(event) =>
+                  setLead({ ...lead, name: event.target.value })
+                }
+              />
+              <label htmlFor="portfolio-chatbot-lead-email">Email</label>
+              <input
+                id="portfolio-chatbot-lead-email"
+                type="email"
+                autoComplete="email"
+                maxLength={254}
+                required
+                value={lead.email}
+                onChange={(event) =>
+                  setLead({ ...lead, email: event.target.value })
+                }
+              />
+              <label htmlFor="portfolio-chatbot-lead-phone">
+                WhatsApp Contact
+              </label>
+              <input
+                id="portfolio-chatbot-lead-phone"
+                type="tel"
+                autoComplete="tel"
+                maxLength={40}
+                required
+                value={lead.phone}
+                onChange={(event) =>
+                  setLead({ ...lead, phone: event.target.value })
+                }
+              />
+              <p className="portfolio-chatbot__lead-hint">
+                Email and WhatsApp number are both required.
+              </p>
+              <label htmlFor="portfolio-chatbot-lead-message">
+                How can Moeez help? (optional)
+              </label>
+              <textarea
+                id="portfolio-chatbot-lead-message"
+                maxLength={1000}
+                rows={2}
+                value={lead.message}
+                onChange={(event) =>
+                  setLead({ ...lead, message: event.target.value })
+                }
+              />
+              <label className="portfolio-chatbot__consent">
+                <input
+                  type="checkbox"
+                  required
+                  checked={lead.consent}
+                  onChange={(event) =>
+                    setLead({ ...lead, consent: event.target.checked })
+                  }
+                />
+                <span>
+                  I agree to share these details so Moeez can contact me.
+                </span>
+              </label>
+              {leadError && (
+                <p className="portfolio-chatbot__error" role="alert">
+                  {leadError}
+                </p>
+              )}
+              {leadSuccess && (
+                <p className="portfolio-chatbot__lead-success" role="status">
+                  {leadSuccess}
+                </p>
+              )}
+              <div className="portfolio-chatbot__lead-actions">
+                <button type="submit" disabled={isSubmittingLead}>
+                  {isSubmittingLead ? "Sending…" : "Send request"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsLeadFormOpen(false);
+                    setLeadError("");
+                    setLeadSuccess("");
+                  }}
+                >
+                  Back to chat
+                </button>
+              </div>
+            </form>
+          ) : (
+            <>
+              <form
+                className="portfolio-chatbot__form"
+                onSubmit={sendMessage}
+              >
+                <label
+                  className="visually-hidden"
+                  htmlFor="portfolio-chatbot-input"
+                >
+                  Your message
+                </label>
+                <textarea
+                  id="portfolio-chatbot-input"
+                  ref={inputRef}
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  onKeyDown={handleInputKeyDown}
+                  placeholder="Ask a question…"
+                  rows={1}
+                  maxLength={1500}
+                  disabled={isSending}
+                />
+                <button
+                  type="submit"
+                  aria-label="Send message"
+                  disabled={isSending || draft.trim().length === 0}
+                >
+                  <i className="fa-solid fa-paper-plane" aria-hidden="true" />
+                </button>
+              </form>
+              <button
+                className="portfolio-chatbot__lead-toggle"
+                type="button"
+                onClick={() => {
+                  setIsLeadFormOpen(true);
+                  setLeadError("");
+                  setLeadSuccess("");
+                }}
+              >
+                Want a reply later? Request a follow-up
+              </button>
+            </>
+          )}
           <p className="portfolio-chatbot__notice">
-            AI replies may be inaccurate. Chat inquiries and feedback may be
-            logged for follow-up. Please don't share confidential information.
-            Pricing is custom-quoted.
+            {isLeadFormOpen
+              ? "Your details will be used to respond to this follow-up request."
+              : "AI replies may be inaccurate. Chat messages are sent to Groq and selected insights may be logged when configured. Use the form to request a follow-up; don't share confidential information in chat."}
           </p>
         </section>
       )}

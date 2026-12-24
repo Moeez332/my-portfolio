@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { VitePWA } from "vite-plugin-pwa";
 import { createPortfolioChatReply } from "./src/server/portfolioChat.js";
+import { createPortfolioLead } from "./src/server/portfolioLeads.js";
 import { createPortfolioFeedback } from "./src/server/portfolioInsights.js";
 
 const chatRequestSizeLimit = 16 * 1024;
@@ -23,6 +24,7 @@ function sendJson(
 function localChatApi(
   apiKey: string | undefined,
   insightsWebhookUrl: string | undefined,
+  leadsWebhookUrl: string | undefined,
 ): Plugin {
   return {
     name: "local-portfolio-chat-api",
@@ -79,6 +81,11 @@ function localChatApi(
       };
 
       registerPostEndpoint(
+        "/api/chat-lead",
+        (payload) => createPortfolioLead(payload, leadsWebhookUrl),
+        "Local portfolio chatbot lead request failed.",
+      );
+      registerPostEndpoint(
         "/api/chat-feedback",
         (payload) => createPortfolioFeedback(payload, insightsWebhookUrl),
         "Local portfolio chatbot feedback request failed.",
@@ -99,7 +106,11 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [
-      localChatApi(env.GROQ_API_KEY, env.MAXI_INSIGHTS_WEBHOOK_URL),
+      localChatApi(
+        env.GROQ_API_KEY,
+        env.MAXI_INSIGHTS_WEBHOOK_URL,
+        env.MAXI_LEADS_WEBHOOK_URL,
+      ),
       react(),
       VitePWA({
         registerType: "autoUpdate",
